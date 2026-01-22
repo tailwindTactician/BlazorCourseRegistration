@@ -1,0 +1,101 @@
+@page "/create-course"
+@rendermode InteractiveServer
+@inject ICourseService CourseService
+@inject NavigationManager Nav
+@using BlazorCourseRegistration.Models.DTOs
+@using BlazorCourseRegistration.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <span class="bi bi-journal-plus-fill"></span> Create New Course
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <EditForm Model="newCourse" OnValidSubmit="HandleValidSubmit">
+                        <DataAnnotationsValidator />
+                        <ValidationSummary />
+
+                        <div class="mb-3">
+                            <label class="form-label">Course Title</label>
+                            <InputText class="form-control" @bind-Value="newCourse.Title" placeholder="Enter course title" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Description</label>
+                            <InputTextArea class="form-control" @bind-Value="newCourse.Description" rows="4" placeholder="Enter course description" />
+                        </div>
+
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Level</label>
+                                    <InputText class="form-control" @bind-Value="newCourse.Level" placeholder="e.g., Beginner, Intermediate, Advanced" />
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3">
+                                    <label class="form-label">Duration (hours)</label>
+                                    <InputNumber class="form-control" @bind-Value="newCourse.DurationInHours" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mt-4 d-flex gap-2">
+                            <button type="submit" class="btn btn-success">
+                                <span class="bi bi-check-circle"></span> Create Course
+                            </button>
+                            <button type="button" class="btn btn-secondary" @onclick="@(() => Nav.NavigateTo("/courses"))">
+                                <span class="bi bi-x-circle"></span> Cancel
+                            </button>
+                        </div>
+                    </EditForm>
+
+                    @if (!string.IsNullOrEmpty(message))
+                    {
+                        <div class="alert @(isSuccess ? "alert-success" : "alert-danger") mt-3" role="alert">
+                            <span class="@(isSuccess ? "bi bi-check-circle" : "bi bi-exclamation-triangle")"></span>
+                            @message
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private CourseDto newCourse = new CourseDto();
+    private string message = string.Empty;
+    private bool isSuccess = false;
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            var response = await CourseService.CreateCourseAsync(newCourse);
+            if (response.Success)
+            {
+                message = "Course created successfully!";
+                isSuccess = true;
+                newCourse = new CourseDto();
+                await Task.Delay(1500);
+                Nav.NavigateTo("/courses");
+            }
+            else
+            {
+                message = response.Message ?? "Failed to create course";
+                isSuccess = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+}

@@ -1,0 +1,137 @@
+@page "/update-course/{CourseId:int}"
+@rendermode InteractiveServer
+@inject ICourseService CourseService
+@inject NavigationManager Nav
+@using BlazorCourseRegistration.Models.DTOs
+@using BlazorCourseRegistration.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-warning text-dark">
+                    <h4 class="mb-0">
+                        <span class="bi bi-pencil-square"></span> Update Course
+                    </h4>
+                </div>
+                <div class="card-body">
+                    @if (course == null)
+                    {
+                        <div class="alert alert-info">Loading course details...</div>
+                    }
+                    else
+                    {
+                        <EditForm Model="course" OnValidSubmit="HandleValidSubmit">
+                            <DataAnnotationsValidator />
+                            <ValidationSummary />
+
+                            <div class="mb-3">
+                                <label class="form-label">Course Title</label>
+                                <InputText class="form-control" @bind-Value="course.Title" placeholder="Enter course title" />
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label">Description</label>
+                                <InputTextArea class="form-control" @bind-Value="course.Description" rows="4" placeholder="Enter course description" />
+                            </div>
+
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Level</label>
+                                        <InputText class="form-control" @bind-Value="course.Level" placeholder="e.g., Beginner, Intermediate, Advanced" />
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label class="form-label">Duration (hours)</label>
+                                        <InputNumber class="form-control" @bind-Value="course.DurationInHours" />
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4 d-flex gap-2">
+                                <button type="submit" class="btn btn-warning">
+                                    <span class="bi bi-check-circle"></span> Update Course
+                                </button>
+                                <button type="button" class="btn btn-secondary" @onclick="@(() => Nav.NavigateTo("/courses"))">
+                                    <span class="bi bi-x-circle"></span> Cancel
+                                </button>
+                            </div>
+                        </EditForm>
+
+                        @if (!string.IsNullOrEmpty(message))
+                        {
+                            <div class="alert @(isSuccess ? "alert-success" : "alert-danger") mt-3" role="alert">
+                                <span class="@(isSuccess ? "bi bi-check-circle" : "bi bi-exclamation-triangle")"></span>
+                                @message
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public int CourseId { get; set; }
+
+    private CourseDto? course;
+    private string message = string.Empty;
+    private bool isSuccess = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCourse();
+    }
+
+    private async Task LoadCourse()
+    {
+        try
+        {
+            var response = await CourseService.GetCourseByIdAsync(CourseId);
+            if (response.Success)
+            {
+                course = response.Data;
+            }
+            else
+            {
+                message = response.Message ?? "Course not found";
+                isSuccess = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Error loading course: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        try
+        {
+            var response = await CourseService.UpdateCourseAsync(CourseId, course);
+            if (response.Success)
+            {
+                message = "Course updated successfully!";
+                isSuccess = true;
+                await Task.Delay(1500);
+                Nav.NavigateTo("/courses");
+            }
+            else
+            {
+                message = response.Message ?? "Failed to update course";
+                isSuccess = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Error: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+}

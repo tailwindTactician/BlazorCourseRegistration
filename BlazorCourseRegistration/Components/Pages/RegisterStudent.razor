@@ -1,0 +1,111 @@
+﻿@page "/register-student"
+@rendermode InteractiveServer
+@inject IStudentService StudentService
+@inject ICourseService CourseService
+@inject NavigationManager Nav
+@using BlazorCourseRegistration.Models.DTOs
+@using BlazorCourseRegistration.Services.Interfaces
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-6">
+            <h3 class="mb-4">Register Student for Course</h3>
+
+            <EditForm Model="newStudent" OnValidSubmit="HandleValidSubmit">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="mb-3">
+                    <label class="form-label">Full Name</label>
+                    <InputText class="form-control" @bind-Value="newStudent.FullName" placeholder="Enter student name" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Email</label>
+                    <InputText class="form-control" @bind-Value="newStudent.Email" placeholder="Enter email address" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label">Select Course</label>
+                    @if (courses == null)
+                    {
+                        <p class="text-muted">Loading courses...</p>
+                    }
+                    else if (!courses.Any())
+                    {
+                        <p class="text-danger">No courses available</p>
+                    }
+                    else
+                    {
+                        <InputSelect class="form-control" @bind-Value="newStudent.CourseId">
+                            <option value="0" selected>-- Select a course --</option>
+                            @foreach (var course in courses)
+                            {
+                                <option value="@course.Id">@course.Title (@course.Level)</option>
+                            }
+                        </InputSelect>
+                    }
+                </div>
+
+                <button type="submit" class="btn btn-primary mt-3" disabled="@(newStudent.CourseId == 0)">Register Student</button>
+            </EditForm>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="alert @(isSuccess ? "alert-success" : "alert-danger") mt-3" role="alert">
+                    @message
+                </div>
+            }
+        </div>
+    </div>
+</div>
+
+@code {
+    private CreateStudentDto newStudent = new CreateStudentDto();
+    private List<CourseDto>? courses;
+    private string message = string.Empty;
+    private bool isSuccess = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCourses();
+    }
+
+    private async Task LoadCourses()
+    {
+        var response = await CourseService.GetAllCoursesAsync();
+        if (response.Success)
+        {
+            courses = response.Data;
+        }
+        else
+        {
+            message = "Failed to load courses";
+            isSuccess = false;
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        if (newStudent.CourseId == 0)
+        {
+            message = "Please select a course";
+            isSuccess = false;
+            return;
+        }
+
+        var response = await StudentService.RegisterStudentAsync(newStudent);
+        if (response.Success)
+        {
+            message = "Student registered successfully!";
+            isSuccess = true;
+            newStudent = new CreateStudentDto();
+        }
+        else
+        {
+            message = response.Message;
+            isSuccess = false;
+        }
+    }
+}

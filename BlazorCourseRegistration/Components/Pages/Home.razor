@@ -1,0 +1,54 @@
+﻿@page "/"
+
+<PageTitle>Home - Course Registration System</PageTitle>
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-12">
+            <div class="jumbotron">
+                <h1 class="display-4">Welcome to Course Registration</h1>
+                <p class="lead">Manage courses and register students easily</p>
+                <hr class="my-4">
+                <p>Use the navigation menu to explore courses and register new students.</p>
+                <a class="btn btn-primary btn-lg" href="/courses" role="button">View Courses</a>
+                <a class="btn btn-success btn-lg ms-2" href="/register-student" role="button">Register Student</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mt-5">
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <span class="bi bi-journal-bookmark-fill"></span> Browse Courses
+                    </h5>
+                    <p class="card-text">View all available courses with detailed information.</p>
+                    <a href="/courses" class="btn btn-sm btn-primary">Go to Courses</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <span class="bi bi-person-plus-fill"></span> Register Students
+                    </h5>
+                    <p class="card-text">Register new students and assign them to courses.</p>
+                    <a href="/register-student" class="btn btn-sm btn-success">Register Now</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">
+                        <span class="bi bi-info-circle"></span> Course Details
+                    </h5>
+                    <p class="card-text">View enrolled students for each course.</p>
+                    <a href="/courses" class="btn btn-sm btn-info">View Details</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,218 @@
+﻿@page "/courses"
+@using BlazorCourseRegistration.Services.Interfaces
+@using BlazorCourseRegistration.Models.DTOs
+@rendermode InteractiveServer
+@inject ICourseService CourseService
+@inject NavigationManager Nav
+
+<div class="container-fluid mt-5">
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <h3 class="mb-0">
+                <span class="bi bi-journal-bookmark-fill"></span> Available Courses
+            </h3>
+        </div>
+        <div class="col-md-4 text-end">
+            <button class="btn btn-success btn-lg"
+                    @onclick="@(() => Nav.NavigateTo("/create-course"))">
+                <span class="bi bi-plus-circle"></span> Create New Course
+            </button>
+        </div>
+    </div>
+
+    @if (courses == null)
+    {
+        <div class="alert alert-info">
+            <span class="spinner-border spinner-border-sm me-2"></span>
+            Loading courses...
+        </div>
+    }
+    else if (!courses.Any())
+    {
+        <div class="alert alert-warning">
+            <span class="bi bi-exclamation-triangle"></span> No courses available yet.
+            <a href="/create-course" class="alert-link">Create the first course</a>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var course in courses)
+            {
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card h-100 shadow-sm hover-shadow">
+                        <div class="card-header bg-info text-white">
+                            <h5 class="card-title mb-0">@course.Title</h5>
+                        </div>
+                        <div class="card-body">
+                            <p class="card-text text-muted">@course.Description</p>
+                            <div class="course-info">
+                                <div class="info-row mb-2">
+                                    <strong>Level:</strong>
+                                    <span class="badge bg-primary">@course.Level</span>
+                                </div>
+                                <div class="info-row">
+                                    <strong>Duration:</strong>
+                                    <span class="badge bg-secondary">@course.DurationInHours hours</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-light border-top-0">
+                            <div class="btn-group w-100" role="group">
+                                <button class="btn btn-sm btn-info"
+                                        title="View details"
+                                        @onclick="@(() => Nav.NavigateTo($"/course-details/{course.Id}"))">
+                                    <span class="bi bi-eye"></span> Details
+                                </button>
+                                <button class="btn btn-sm btn-warning"
+                                        title="Edit course"
+                                        @onclick="@(() => Nav.NavigateTo($"/update-course/{course.Id}"))">
+                                    <span class="bi bi-pencil"></span> Update
+                                </button>
+                                <button class="btn btn-sm btn-danger"
+                                        title="Delete course"
+                                        @onclick="@(() => ConfirmDelete(course.Id, course.Title))">
+                                    <span class="bi bi-trash"></span> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert @(isSuccess ? "alert-success" : "alert-danger") alert-dismissible fade show mt-3" role="alert">
+            <span class="@(isSuccess ? "bi bi-check-circle" : "bi bi-exclamation-triangle")"></span>
+            @message
+            <button type="button" class="btn-close" @onclick="@(() => message = "")" aria-label="Close"></button>
+        </div>
+    }
+</div>
+
+@if (showDeleteConfirm)
+{
+    <div class="modal d-block" style="background-color: rgba(0,0,0,0.5);">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger text-white">
+                    <h5 class="modal-title">
+                        <span class="bi bi-exclamation-circle"></span> Confirm Delete
+                    </h5>
+                </div>
+                <div class="modal-body">
+                    <p>Are you sure you want to delete the course <strong>"@courseToDelete"</strong>?</p>
+                    <p class="text-muted">This action cannot be undone.</p>
+                </div>
+                <div class="modal-footer">
+                    <button class="btn btn-secondary" @onclick="@(() => showDeleteConfirm = false)">
+                        <span class="bi bi-x-circle"></span> Cancel
+                    </button>
+                    <button class="btn btn-danger" @onclick="@(() => HandleDelete(courseIdToDelete))">
+                        <span class="bi bi-trash"></span> Delete Course
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+<style>
+    .hover-shadow {
+        transition: box-shadow 0.3s ease;
+    }
+    
+    .hover-shadow:hover {
+        box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.2) !important;
+    }
+    
+    .course-info {
+        font-size: 0.95rem;
+    }
+    
+    .info-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    
+    .btn-group .btn {
+        flex: 1;
+        border-radius: 0.25rem;
+    }
+    
+    .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 1050;
+    }
+</style>
+
+@code {
+    private List<CourseDto>? courses;
+    private string message = string.Empty;
+    private bool isSuccess = false;
+    private bool showDeleteConfirm = false;
+    private int courseIdToDelete = 0;
+    private string courseToDelete = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCourses();
+    }
+
+    private async Task LoadCourses()
+    {
+        try
+        {
+            var response = await CourseService.GetAllCoursesAsync();
+            if (response.Success)
+                courses = response.Data;
+        }
+        catch (Exception ex)
+        {
+            message = $"Error loading courses: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+
+    private void ConfirmDelete(int courseId, string courseName)
+    {
+        courseIdToDelete = courseId;
+        courseToDelete = courseName;
+        showDeleteConfirm = true;
+    }
+
+    private async Task HandleDelete(int courseId)
+    {
+        try
+        {
+            var response = await CourseService.DeleteCourseAsync(courseId);
+            if (response.Success)
+            {
+                message = $"Course '{courseToDelete}' deleted successfully!";
+                isSuccess = true;
+                showDeleteConfirm = false;
+                await LoadCourses();
+            }
+            else
+            {
+                message = response.Message ?? "Failed to delete course";
+                isSuccess = false;
+            }
+        }
+        catch (Exception ex)
+        {
+            message = $"Error deleting course: {ex.Message}";
+            isSuccess = false;
+        }
+    }
+}
